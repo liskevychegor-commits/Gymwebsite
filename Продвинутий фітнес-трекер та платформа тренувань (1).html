@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="uk" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>APEX FIT — Продвинута Платформа Тренувань</title>
+    <!-- Підключення Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Підключення іконок Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- Шрифт Inter та JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0fdf4',
+                            400: '#4ade80',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            accent: '#00f5d4',
+                            dark: '#090d16',
+                            card: '#111827',
+                            border: '#1f2937'
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Кастомний скролбар */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #090d16;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1f2937;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #374151;
+        }
+        
+        /* Ефект скла */
+        .glass-panel {
+            background: rgba(17, 24, 39, 0.75);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        /* Неонове світіння */
+        .neon-glow {
+            box-shadow: 0 0 20px rgba(34, 197, 94, 0.25);
+        }
+        .neon-text {
+            text-shadow: 0 0 15px rgba(74, 222, 128, 0.4);
+        }
+
+        /* Анімація появи вкладок */
+        .tab-content {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-[#090d16] text-gray-100 font-sans antialiased min-h-screen flex flex-col md:flex-row selection:bg-green-500 selection:text-black overflow-x-hidden">
+
+    <!-- Сповіщення (Toast) замість alert() -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Мобільна верхня панель -->
+    <header class="md:hidden glass-panel sticky top-0 z-40 px-4 py-3 flex items-center justify-between border-b border-gray-800">
+        <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-green-500 to-emerald-300 flex items-center justify-center text-black font-bold text-lg shadow-lg shadow-green-500/20">
+                <i class="ph-bold ph-lightning"></i>
+            </div>
+            <span class="font-extrabold text-lg tracking-tight">APEX<span class="text-green-400">FIT</span></span>
+        </div>
+        <button onclick="switchTab('workout')" class="bg-green-500 hover:bg-green-400 text-black font-semibold text-xs px-3 py-2 rounded-xl flex items-center gap-1.5 transition">
+            <i class="ph-bold ph-play"></i> Старт
+        </button>
+    </header>
+
+    <!-- Бічна навігація (Desktop) -->
+    <aside class="hidden md:flex flex-col w-64 glass-panel border-r border-gray-800/80 p-5 justify-between sticky top-0 h-screen shrink-0">
+        <div>
+            <!-- Логотип -->
+            <div class="flex items-center gap-3 mb-8 px-2">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-green-500 to-emerald-300 flex items-center justify-center text-black font-bold text-xl shadow-lg shadow-green-500/30">
+                    <i class="ph-bold ph-lightning"></i>
+                </div>
+                <div>
+                    <span class="font-extrabold text-xl tracking-tight block leading-none">APEX<span class="text-green-400">FIT</span></span>
+                    <span class="text-[11px] text-gray-400 font-medium tracking-wider uppercase">Pro Training OS</span>
+                </div>
+            </div>
+
+            <!-- Меню -->
+            <nav class="space-y-1.5" id="desktop-nav">
+                <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all bg-green-500/10 text-green-400 border border-green-500/20">
+                    <i class="ph ph-squares-four text-lg"></i> Дашборд
+                </button>
+                <button data-tab="workout" onclick="switchTab('workout')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-gray-800/60 transition-all">
+                    <i class="ph ph-barbell text-lg"></i> Активне тренування
+                    <span id="active-badge" class="ml-auto bg-green-500 text-black text-[10px] font-bold px-2 py-0.5 rounded-full">LIVE</span>
+                </button>
+                <button data-tab="library" onclick="switchTab('library')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-gray-800/60 transition-all">
+                    <i class="ph ph-books text-lg"></i> База вправ
+                </button>
+                <button data-tab="tools" onclick="switchTab('tools')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-gray-800/60 transition-all">
+                    <i class="ph ph-timer text-lg"></i> HIIT Таймер & 1ПМ
+                </button>
+            </nav>
+        </div>
+
+        <!-- Профіль користувача -->
+        <div class="p-3.5 rounded-2xl bg-gray-900/90 border border-gray-800 flex items-center gap-3">
+            <img src="https://placehold.co/100x100/16a34a/ffffff?text=PRO" alt="Аватар" class="w-10 h-10 rounded-xl object-cover border border-green-500/30">
+            <div class="overflow-hidden">
+                <p class="text-sm font-semibold truncate">Олексій Вовк</p>
+                <p class="text-xs text-green-400 flex items-center gap-1">
+                    <i class="ph-fill ph-fire"></i> Серія: 14 днів
+                </p>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Основний контент -->
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 pb-24 md:pb-8 max-w-7xl mx-auto w-full">
+
+        <!-- ВКЛАДКА 1: ДАШБОРД -->
+        <section id="tab-dashboard" class="tab-content space-y-6">
+            <!-- Привітання та швидкий старт -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-gray-900 via-gray-900 to-green-950/30 p-6 rounded-3xl border border-gray-800">
+                <div>
+                    <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-green-400 bg-green-500/10 px-3 py-1 rounded-full mb-2 border border-green-500/20">
+                        <span class="w-1.5 h-1.5 rounded-full bg-green-400 animate-ping"></span> Готовий до рекордів
+                    </span>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">З поверненням, Атлете!</h1>
+                    <p class="text-gray-400 text-sm mt-1">Сьогодні за планом: <strong class="text-gray-200">День Тяги (Спина + Біцепс)</strong></p>
+                </div>
+                <button onclick="switchTab('workout')" class="bg-green-500 hover:bg-green-400 text-black font-bold px-6 py-3.5 rounded-2xl flex items-center justify-center gap-2 transition-all shadow-lg shadow-green-500/25 shrink-0">
+                    <i class="ph-bold ph-play-circle text-xl"></i> Почати тренування
+                </button>
+            </div>
+
+            <!-- Картки статистики -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="glass-panel p-5 rounded-2xl">
+                    <div class="flex items-center justify-between text-gray-400 mb-3">
+                        <span class="text-xs font-medium uppercase tracking-wider">Тоннаж (тиждень)</span>
+                        <div class="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center">
+                            <i class="ph-bold ph-barbell"></i>
+                        </div>
+                    </div>
+                    <p class="text-2xl sm:text-3xl font-extrabold font-mono" id="stat-volume">18 450 <span class="text-sm font-normal text-gray-400">кг</span></p>
+                    <p class="text-xs text-green-400 mt-1 flex items-center gap-1"><i class="ph-bold ph-trend-up"></i> +12% до мин. тиж.</p>
+                </div>
+
+                <div class="glass-panel p-5 rounded-2xl">
+                    <div class="flex items-center justify-between text-gray-400 mb-3">
+                        <span class="text-xs font-medium uppercase tracking-wider">Активність</span>
+                        <div class="w-8 h-8 rounded-lg bg-orange-500/10 text-orange-400 flex items-center justify-center">
+                            <i class="ph-bold ph-fire"></i>
+                        </div>
+                    </div>
+                    <p class="text-2xl sm:text-3xl font-extrabold font-mono">3 820 <span class="text-sm font-normal text-gray-400">ккал</span></p>
+                    <p class="text-xs text-gray-400 mt-1">4 тренування завершено</p>
+                </div>
+
+                <div class="glass-panel p-5 rounded-2xl">
+                    <div class="flex items-center justify-between text-gray-400 mb-3">
+                        <span class="text-xs font-medium uppercase tracking-wider">Час під навантаженням</span>
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/10 text-purple-400 flex items-center justify-center">
+                            <i class="ph-bold ph-clock"></i>
+                        </div>
+                    </div>
+                    <p class="text-2xl sm:text-3xl font-extrabold font-mono">4г 45хв</p>
+                    <p class="text-xs text-green-400 mt-1">Середня: 71 хв</p>
+                </div>
+
+                <div class="glass-panel p-5 rounded-2xl">
+                    <div class="flex items-center justify-between text-gray-400 mb-3">
+                        <span class="text-xs font-medium uppercase tracking-wider">Індекс відновлення</span>
+                        <div class="w-8 h-8 rounded-lg bg-green-500/10 text-green-400 flex items-center justify-center">
+                            <i class="ph-bold ph-heartbeat"></i>
+                        </div>
+                    </div>
+                    <p class="text-2xl sm:text-3xl font-extrabold font-mono text-green-400">94%</p>
+                    <p class="text-xs text-gray-400 mt-1">ЦНС повністю готова</p>
+                </div>
+            </div>
+
+            <!-- Графік прогресу та Програми -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Візуальний графік активності -->
+                <div class="lg:col-span-2 glass-panel p-6 rounded-3xl flex flex-col justify-between">
+                    <div class="flex items-center justify-between mb-6">
+                        <div>
+                            <h2 class="text-lg font-bold">Тренувальний об'єм (7 днів)</h2>
+                            <p class="text-xs text-gray-400">Загальна піднята вага по днях тижня</p>
+                        </div>
+                        <span class="text-xs bg-gray-800 text-gray-300 px-3 py-1.5 rounded-xl border border-gray-700">Поточний тиждень</span>
+                    </div>
+
+                    <!-- Гістограма на Tailwind -->
+                    <div class="grid grid-cols-7 gap-2 sm:gap-4 items-end h-48 pt-4 px-2 border-b border-gray-800/80">
+                        <div class="flex flex-col items-center gap-2 h-full justify-end group">
+                            <span class="text-[11px] font-mono text-gray-400 opacity-0 group-hover:opacity-100 transition">4.2т</span>
+                            <div class="w-full max-w-[36px] bg-green-500/80 group-hover:bg-green-400 rounded-t-xl transition-all duration-500" style="height: 65%"></div>
+                        </div>
+                        <div class="flex flex-col items-center gap-2 h-full justify-end group">
+                            <span class="text-[11px] font-mono text-gray-400 opacity-0 group-hover:opacity-100 transition">0т</span>
+                            <div class="w-full max-w-[36px] bg-gray-800 rounded-t-xl" style="height: 10%"></div>
+                        </div>
+                        <div class="flex flex-col items-center gap-2 h-full justify-end group">
+                            <span class="text-[11px] font-mono text-gray-400 opacity-0 group-hover:opacity-100 transition">5.8т</span>
+                            <div class="w-full max-w-[36px] bg-green-500/80 group-hover:bg-green-400 rounded-t-xl transition-all duration-500" style="height: 88%"></div>
+                        </div>
+                        <div class="flex flex-col items-center gap-2 h-full justify-end group">
+                            <span class="text-[11px] font-mono text-gray-400 opacity-0 group-hover:opacity-100 transition">3.1т</span>
+                            <div class="w-full max-w-[36px] bg-green-500/80 group-hover:bg-green-400 rounded-t-xl transition-all duration-500" style="height: 48%"></div>
+                        </div>
+                        <div class="flex flex-col items-center gap-2 h-full justify-end group">
+                            <span class="text-[11px] font-mono text-gray-400 opacity-0 group-hover:opacity-100 transition">0т</span>
+                            <div class="w-full max-w-[36px] bg-gray-800 rounded-t-xl" style="height: 10%"></div>
+                        </div>
+                        <div class="flex flex-col items-center gap-2 h-full justify-end group">
+                            <span class="text-[11px] font-mono text-green-400 font-bold">6.4т</span>
+                            <div class="w-full max-w-[36px] bg-gradient-to-t from-green-600 to-emerald-300 rounded-t-xl shadow-lg shadow-green-500/30" style="height: 98%"></div>
+                        </div>
+                        <div class="flex flex-col items-center gap-2 h-full justify-end group">
+                            <span class="text-[11px] font-mono text-gray-400">План</span>
+                            <div class="w-full max-w-[36px] border-2 border-dashed border-green-500/40 bg-green-500/10 rounded-t-xl" style="height: 75%"></div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-7 gap-2 sm:gap-4 text-center text-xs text-gray-400 font-medium pt-3">
+                        <span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span class="text-green-400 font-bold">Сб</span><span>Нд</span>
+                    </div>
+                </div>
+
+                <!-- Готові спліти -->
+                <div class="glass-panel p-6 rounded-3xl flex flex-col justify-between">
+                    <div>
+                        <h2 class="text-lg font-bold mb-1">Швидкий вибір спліту</h2>
+                        <p class="text-xs text-gray-400 mb-4">Завантажити шаблон в активну сесію</p>
+                        
+                        <div class="space-y-3">
+                            <div onclick="loadPresetWorkout('push')" class="p-3.5 rounded-2xl bg-gray-900/90 hover:bg-gray-800 border border-gray-800 hover:border-green-500/40 cursor-pointer transition group">
+                                <div class="flex justify-between items-center">
+                                    <span class="font-semibold text-sm group-hover:text-green-400 transition">PUSH: Груди, Плечі, Трицепс</span>
+                                    <i class="ph-bold ph-arrow-right text-gray-500 group-hover:text-green-400"></i>
+                                </div>
+                                <p class="text-xs text-gray-400 mt-1">4 вправи • ~65 хв • Гіпертрофія</p>
+                            </div>
+
+                            <div onclick="loadPresetWorkout('pull')" class="p-3.5 rounded-2xl bg-gray-900/90 hover:bg-gray-800 border border-gray-800 hover:border-green-500/40 cursor-pointer transition group">
+                                <div class="flex justify-between items-center">
+                                    <span class="font-semibold text-sm group-hover:text-green-400 transition">PULL: Спина, Задня дельта, Біцепс</span>
+                                    <i class="ph-bold ph-arrow-right text-gray-500 group-hover:text-green-400"></i>
+                                </div>
+                                <p class="text-xs text-gray-400 mt-1">3 вправи • ~60 хв • Сила та ширина</p>
+                            </div>
+
+                            <div onclick="loadPresetWorkout('legs')" class="p-3.5 rounded-2xl bg-gray-900/90 hover:bg-gray-800 border border-gray-800 hover:border-green-500/40 cursor-pointer transition group">
+                                <div class="flex justify-between items-center">
+                                    <span class="font-semibold text-sm group-hover:text-green-400 transition">LEGS: Квадрицепс, Біцепс стегна</span>
+                                    <i class="ph-bold ph-arrow-right text-gray-500 group-hover:text-green-400"></i>
+                                </div>
+                                <p class="text-xs text-gray-400 mt-1">2 вправи • ~75 хв • Важка база</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ВКЛАДКА 2: АКТИВНЕ ТРЕНУВАННЯ (ТРЕКЕР ПІДХОДІВ) -->
+        <section id="tab-workout" class="tab-content hidden space-y-6">
+            <!-- Верхня панель тренування -->
+            <div class="glass-panel p-5 rounded-3xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-l-4 border-l-green-500">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 id="workout-title" class="text-xl sm:text-2xl font-extrabold">Силове тренування: Верх тіла</h1>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-4 mt-2 text-xs text-gray-400 font-mono">
+                        <span class="flex items-center gap-1.5 text-green-400 bg-green-500/10 px-2.5 py-1 rounded-lg">
+                            <i class="ph-bold ph-timer"></i> Сесія: <span id="session-clock">00:00:00</span>
+                        </span>
+                        <span>Тоннаж сесії: <strong id="session-tonnage" class="text-white">0 кг</strong></span>
+                        <span>Виконано підходів: <strong id="session-sets-count" class="text-white">0</strong></span>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button onclick="startRestTimer(90)" class="px-4 py-2.5 rounded-xl bg-gray-800 hover:bg-gray-700 text-xs font-semibold flex items-center gap-1.5 border border-gray-700 transition">
+                        <i class="ph-bold ph-hourglass-medium text-green-400"></i> Відпочинок 90с
+                    </button>
+                    <button onclick="finishWorkout()" class="px-5 py-2.5 rounded-xl bg-green-500 hover:bg-green-400 text-black text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-green-500/20 transition">
+                        <i class="ph-bold ph-check-circle"></i> Завершити
+                    </button>
+                </div>
+            </div>
+
+            <!-- Віджет таймера відпочинку (з'являється при запуску) -->
+            <div id="rest-timer-bar" class="hidden bg-gradient-to-r from-green-950/90 to-gray-900 border border-green-500/40 p-4 rounded-2xl flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-green-500/20 text-green-400 flex items-center justify-center animate-pulse">
+                        <i class="ph-bold ph-timer text-xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs text-green-400 font-semibold uppercase tracking-wider">Таймер відновлення</p>
+                        <p id="rest-countdown" class="text-2xl font-extrabold font-mono text-white">01:30</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="adjustRestTimer(-15)" class="px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-xs font-mono">-15с</button>
+                    <button onclick="adjustRestTimer(30)" class="px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-xs font-mono">+30с</button>
+                    <button onclick="stopRestTimer()" class="px-3 py-1.5 rounded-lg bg-red-500/20 text-red-400 hover:bg-red-500/30 text-xs font-semibold">Скинути</button>
+                </div>
+            </div>
+
+            <!-- Список вправ у поточному тренуванні -->
+            <div id="active-exercises-list" class="space-y-4">
+                <!-- Генерується через JS -->
+            </div>
+
+            <!-- Кнопка додавання вправи -->
+            <button onclick="switchTab('library')" class="w-full py-4 rounded-2xl border-2 border-dashed border-gray-800 hover:border-green-500/50 text-gray-400 hover:text-green-400 font-semibold text-sm flex items-center justify-center gap-2 transition">
+                <i class="ph-bold ph-plus-circle text-lg"></i> Додати вправу з бази
+            </button>
+        </section>
+
+        <!-- ВКЛАДКА 3: БАЗА ВПРАВ -->
+        <section id="tab-library" class="tab-content hidden space-y-6">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl font-extrabold">Атлас вправ</h1>
+                    <p class="text-xs text-gray-400 mt-0.5">Біомеханіка, техніка виконання та додавання у тренування</p>
+                </div>
+                
+                <!-- Пошук -->
+                <div class="relative w-full md:w-72">
+                    <i class="ph ph-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                    <input type="text" id="exercise-search" oninput="filterExercises()" placeholder="Пошук вправи..." class="w-full bg-gray-900 border border-gray-800 focus:border-green-500 rounded-xl pl-10 pr-4 py-2.5 text-sm outline-none transition">
+                </div>
+            </div>
+
+            <!-- Фільтри за групами м'язів -->
+            <div class="flex gap-2 overflow-x-auto pb-2" id="muscle-filters">
+                <button onclick="setMuscleFilter('all')" class="filter-chip active px-4 py-2 rounded-xl text-xs font-semibold bg-green-500 text-black shrink-0 transition">Усі м'язи</button>
+                <button onclick="setMuscleFilter('Груди')" class="filter-chip px-4 py-2 rounded-xl text-xs font-semibold bg-gray-900 text-gray-400 hover:text-white border border-gray-800 shrink-0 transition">Груди</button>
+                <button onclick="setMuscleFilter('Спина')" class="filter-chip px-4 py-2 rounded-xl text-xs font-semibold bg-gray-900 text-gray-400 hover:text-white border border-gray-800 shrink-0 transition">Спина</button>
+                <button onclick="setMuscleFilter('Ноги')" class="filter-chip px-4 py-2 rounded-xl text-xs font-semibold bg-gray-900 text-gray-400 hover:text-white border border-gray-800 shrink-0 transition">Ноги</button>
+                <button onclick="setMuscleFilter('Плечі')" class="filter-chip px-4 py-2 rounded-xl text-xs font-semibold bg-gray-900 text-gray-400 hover:text-white border border-gray-800 shrink-0 transition">Плечі</button>
+                <button onclick="setMuscleFilter('Руки')" class="filter-chip px-4 py-2 rounded-xl text-xs font-semibold bg-gray-900 text-gray-400 hover:text-white border border-gray-800 shrink-0 transition">Руки</button>
+            </div>
+
+            <!-- Сітка вправ -->
+            <div id="exercises-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <!-- Генерується через JS -->
+            </div>
+        </section>
+
+        <!-- ВКЛАДКА 4: ІНСТРУМЕНТИ (HIIT ТАЙМЕР ТА КАЛЬКУЛЯТОР 1ПМ) -->
+        <section id="tab-tools" class="tab-content hidden space-y-6">
+            <div>
+                <h1 class="text-2xl font-extrabold">Лабораторія атлета</h1>
+                <p class="text-xs text-gray-400 mt-0.5">Професійний інтервальний таймер та розрахунок робочих ваг</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- HIIT / Табата Таймер -->
+                <div class="glass-panel p-6 rounded-3xl flex flex-col justify-between border border-gray-800">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="text-xs font-bold uppercase tracking-wider text-green-400 bg-green-500/10 px-3 py-1 rounded-full">HIIT / Tabata Таймер</span>
+                            <span id="hiit-round-display" class="text-xs font-mono text-gray-400">Раунд 1 / 8</span>
+                        </div>
+
+                        <!-- Дисплей таймера -->
+                        <div id="hiit-display-box" class="my-6 p-8 rounded-3xl bg-gray-950 border border-gray-800 text-center transition-colors duration-300">
+                            <p id="hiit-phase-label" class="text-sm font-bold uppercase tracking-widest text-green-400 mb-2">ГОТОВНІСТЬ</p>
+                            <div id="hiit-time-display" class="text-6xl sm:text-7xl font-extrabold font-mono tracking-tight">00:20</div>
+                        </div>
+
+                        <!-- Налаштування інтервалів -->
+                        <div class="grid grid-cols-3 gap-3 mb-6">
+                            <div class="bg-gray-900 p-3 rounded-2xl border border-gray-800">
+                                <label class="block text-[11px] text-gray-400 mb-1">Робота (сек)</label>
+                                <input type="number" id="hiit-work-input" value="20" min="5" max="300" onchange="resetHiit()" class="w-full bg-transparent font-mono font-bold text-lg text-white outline-none">
+                            </div>
+                            <div class="bg-gray-900 p-3 rounded-2xl border border-gray-800">
+                                <label class="block text-[11px] text-gray-400 mb-1">Відпочинок (сек)</label>
+                                <input type="number" id="hiit-rest-input" value="10" min="5" max="300" onchange="resetHiit()" class="w-full bg-transparent font-mono font-bold text-lg text-white outline-none">
+                            </div>
+                            <div class="bg-gray-900 p-3 rounded-2xl border border-gray-800">
+                                <label class="block text-[11px] text-gray-400 mb-1">Раунди</label>
+                                <input type="number" id="hiit-rounds-input" value="8" min="1" max="30" onchange="resetHiit()" class="w-full bg-transparent font-mono font-bold text-lg text-white outline-none">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-3">
+                        <button id="hiit-toggle-btn" onclick="toggleHiit()" class="flex-1 bg-green-500 hover:bg-green-400 text-black font-bold py-3.5 rounded-2xl flex items-center justify-center gap-2 transition shadow-lg shadow-green-500/20">
+                            <i class="ph-bold ph-play"></i> Запустити
+                        </button>
+                        <button onclick="resetHiit()" class="px-5 py-3.5 rounded-2xl bg-gray-800 hover:bg-gray-700 text-gray-300 font-semibold transition">
+                            <i class="ph-bold ph-arrow-counter-clockwise"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Калькулятор 1ПМ (Одноповторного максимуму) -->
+                <div class="glass-panel p-6 rounded-3xl flex flex-col justify-between border border-gray-800">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-blue-400 bg-blue-500/10 px-3 py-1 rounded-full">Формула Еплі</span>
+                        <h2 class="text-xl font-bold mt-3">Калькулятор 1ПМ (Максимум)</h2>
+                        <p class="text-xs text-gray-400 mt-1 mb-6">Дізнайтеся свій разовий максимум та робочі відсотки без ризику травми</p>
+
+                        <div class="grid grid-cols-2 gap-4 mb-6">
+                            <div class="bg-gray-900 p-4 rounded-2xl border border-gray-800">
+                                <label class="block text-xs text-gray-400 mb-1">Робоча вага (кг)</label>
+                                <input type="number" id="orm-weight" value="100" oninput="calculate1RM()" class="w-full bg-transparent font-mono font-extrabold text-2xl text-white outline-none">
+                            </div>
+                            <div class="bg-gray-900 p-4 rounded-2xl border border-gray-800">
+                                <label class="block text-xs text-gray-400 mb-1">Повторення (1-15)</label>
+                                <input type="number" id="orm-reps" value="6" min="1" max="20" oninput="calculate1RM()" class="w-full bg-transparent font-mono font-extrabold text-2xl text-white outline-none">
+                            </div>
+                        </div>
+
+                        <!-- Результат 1ПМ -->
+                        <div class="p-5 rounded-2xl bg-gradient-to-r from-blue-950/60 to-gray-900 border border-blue-500/30 flex items-center justify-between mb-4">
+                            <div>
+                                <p class="text-xs text-blue-300 font-medium">Розрахунковий 1ПМ</p>
+                                <p class="text-xs text-gray-400">Теоретична межа на 1 раз</p>
+                            </div>
+                            <p id="orm-result" class="text-3xl sm:text-4xl font-extrabold font-mono text-white">120 <span class="text-base font-normal text-gray-400">кг</span></p>
+                        </div>
+
+                        <!-- Таблиця відсотків -->
+                        <div class="grid grid-cols-4 gap-2 text-center" id="orm-percentages">
+                            <!-- Генерується JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Нижня мобільна навігація -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 glass-panel border-t border-gray-800 px-2 py-2 flex justify-around z-40">
+        <button data-tab="dashboard" onclick="switchTab('dashboard')" class="mob-nav-btn flex flex-col items-center gap-1 p-2 rounded-xl text-green-400">
+            <i class="ph-fill ph-squares-four text-xl"></i>
+            <span class="text-[10px] font-medium">Огляд</span>
+        </button>
+        <button data-tab="workout" onclick="switchTab('workout')" class="mob-nav-btn flex flex-col items-center gap-1 p-2 rounded-xl text-gray-400">
+            <i class="ph ph-barbell text-xl"></i>
+            <span class="text-[10px] font-medium">Тренування</span>
+        </button>
+        <button data-tab="library" onclick="switchTab('library')" class="mob-nav-btn flex flex-col items-center gap-1 p-2 rounded-xl text-gray-400">
+            <i class="ph ph-books text-xl"></i>
+            <span class="text-[10px] font-medium">Атлас</span>
+        </button>
+        <button data-tab="tools" onclick="switchTab('tools')" class="mob-nav-btn flex flex-col items-center gap-1 p-2 rounded-xl text-gray-400">
+            <i class="ph ph-timer text-xl"></i>
+            <span class="text-[10px] font-medium">Таймер</span>
+        </button>
+    </nav>
+
+    <!-- Модальне вікно перегляду техніки вправи -->
+    <div id="exercise-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-gray-900 border border-gray-800 rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl">
+            <div class="relative h-48 bg-gray-800">
+                <img id="modal-img" src="" alt="Вправа" class="w-full h-full object-cover">
+                <button onclick="closeModal()" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black transition">
+                    <i class="ph-bold ph-x"></i>
+                </button>
+                <span id="modal-muscle" class="absolute bottom-3 left-3 bg-green-500 text-black text-xs font-bold px-3 py-1 rounded-lg">М'язи</span>
+            </div>
+            <div class="p-6">
+                <h3 id="modal-title" class="text-xl font-extrabold mb-2">Назва вправи</h3>
+                <p id="modal-desc" class="text-sm text-gray-300 leading-relaxed mb-4">Опис техніки...</p>
+                <div class="bg-gray-950 p-3.5 rounded-2xl border border-gray-800 mb-5">
+                    <p class="text-xs font-semibold text-green-400 mb-1 flex items-center gap-1"><i class="ph-bold ph-lightbulb"></i> Порада тренера:</p>
+                    <p id="modal-tip" class="text-xs text-gray-400">Порада...</p>
+                </div>
+                <button id="modal-add-btn" class="w-full bg-green-500 hover:bg-green-400 text-black font-bold py-3 rounded-xl transition flex items-center justify-center gap-2">
+                    <i class="ph-bold ph-plus"></i> Додати у поточне тренування
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== БАЗА ДАНИХ ВПРАВ ====================
+        const exercisesDB = [
+            {
+                id: 1,
+                name: "Жим штанги лежачи на горизонтальній лаві",
+                muscle: "Груди",
+                equipment: "Штанга",
+                level: "Базова",
+                img: "https://placehold.co/600x400/111827/22c55e?text=Bench+Press",
+                desc: "Класична базова вправа для розвитку великого грудного м'яза, передніх дельт та трицепсів. Опускайте гриф контрольовано до торкання нижньої частини грудей.",
+                tip: "Зведіть лопатки та створіть легкий прогин у попереку для захисту плечових суглобів."
+            },
+            {
+                id: 2,
+                name: "Підтягування широким хватом",
+                muscle: "Спина",
+                equipment: "Турнік",
+                level: "Базова",
+                img: "https://placehold.co/600x400/111827/22c55e?text=Pull+Ups",
+                desc: "Найкраща вправа з власною вагою для збільшення ширини найширших м'язів спини та зміцнення передпліч.",
+                tip: "Тягніться грудьми до перекладини, зводячи лікті вниз і назад, не розгойдуйтеся."
+            },
+            {
+                id: 3,
+                name: "Присідання зі штангою на спині",
+                muscle: "Ноги",
+                equipment: "Штанга",
+                level: "Базова",
+                img: "https://placehold.co/600x400/111827/22c55e?text=Barbell+Squat",
+                desc: "Король силових вправ. Задіює квадрицепси, сідничні м'язи, біцепс стегна та м'язи кору.",
+                tip: "Слідкуйте, щоб коліна рухалися суворо у напрямку носків, а п'яти не відривалися від підлоги."
+            },
+            {
+                id: 4,
+                name: "Армійський жим стоячи",
+                muscle: "Плечі",
+                equipment: "Штанга",
+                level: "Базова",
+                img: "https://placehold.co/600x400/111827/22c55e?text=Overhead+Press",
+                desc: "Суворий жим штанги над головою стоячи. Формує потужні передні та середні пучки дельтоподібних м'язів.",
+                tip: "Напружте сідниці та прес, щоб виключити надмірний прогин у попереку."
+            },
+            {
+                id: 5,
+                name: "Тяга штанги в нахилі",
+                muscle: "Спина",
+                equipment: "Штанга",
+                level: "Базова",
+                img: "https://placehold.co/600x400/111827/22c55e?text=Barbell+Row",
+                desc: "Потужна вправа для товщини спини, ромбоподібних та трапецієподібних м'язів.",
+                tip: "Тримайте спину абсолютно прямою під кутом близько 45 градусів, тягніть гриф до пояса."
+            },
+            {
+                id: 6,
+                name: "Підйом гантелей на біцепс із супінацією",
+                muscle: "Руки",
+                equipment: "Гантелі",
+                level: "Ізоляція",
+                img: "https://placehold.co/600x400/111827/22c55e?text=Bicep+Curls",
+                desc: "Ізольоване пропрацювання двоголового м'яза плеча з розворотом кисті назовні у верхній точці.",
+                tip: "Притисніть лікті до корпусу і не допомагайте собі інерцією спини."
+            },
+            {
+                id: 7,
+                name: "Французький жим лежачи з EZ-грифом",
+                muscle: "Руки",
+                equipment: "Штанга",
+                level: "Ізоляція",
+                img: "https://placehold.co/600x400/111827/22c55e?text=Skull+Crushers",
+                desc: "Акцентоване навантаження на довгу головку трицепса.",
+                tip: "Опускайте гриф за голову, утримуючи плечову кістку нерухомою."
+            },
+            {
+                id: 8,
+                name: "Румунська тяга з гантелями",
+                muscle: "Ноги",
+                equipment: "Гантелі",
+                level: "Базова",
+                img: "https://placehold.co/600x400/111827/22c55e?text=Romanian+Deadlift",
+                desc: "Цільове розтягування та зміцнення біцепса стегна і великих сідничних м'язів.",
+                tip: "Відводьте таз назад на трохи зігнутих колінах до відчуття сильного натягу задньої поверхні стегна."
+            },
+            {
+                id: 9,
+                name: "Махи гантелями в сторони",
+                muscle: "Плечі",
+                equipment: "Гантелі",
+                level: "Ізоляція",
+                img: "https://placehold.co/600x400/111827/22c55e?text=Lateral+Raises",
+                desc: "Ізолююча вправа для надання візуальної ширини плечам за рахунок середнього пучка дельт.",
+                tip: "Піднімайте гантелі за рахунок ліктів, мізинець у верхній точці трохи вище великого пальця."
+            }
+        ];
+
+        // ==================== СТАН ДОДАТКУ ====================
+        let activeWorkout = [
+            {
+                exerciseId: 1,
+                name: "Жим штанги лежачи на горизонтальній лаві",
+                muscle: "Груди",
+                sets: [
+                    { weight: 80, reps: 10, done: true },
+                    { weight: 85, reps: 8, done: false },
+                    { weight: 85, reps: 8, done: false }
+                ]
+            },
+            {
+                exerciseId: 2,
+                name: "Підтягування широким хватом",
+                muscle: "Спина",
+                sets: [
+                    { weight: 10, reps: 12, done: false },
+                    { weight: 10, reps: 10, done: false }
+                ]
+            }
+        ];
+
+        let currentMuscleFilter = 'all';
+        let sessionSeconds = 0;
+        let restInterval = null;
+        let restSecondsLeft = 0;
+
+        // ==================== НАВІГАЦІЯ ТА СПОВІЩЕННЯ ====================
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+
+            // Оновлення стилів десктоп меню
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.tab === tabId) {
+                    btn.className = "nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all bg-green-500/10 text-green-400 border border-green-500/20";
+                } else {
+                    btn.className = "nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-gray-800/60 transition-all";
+                }
+            });
+
+            // Оновлення мобільного меню
+            document.querySelectorAll('.mob-nav-btn').forEach(btn => {
+                if (btn.dataset.tab === tabId) {
+                    btn.classList.remove('text-gray-400');
+                    btn.classList.add('text-green-400');
+                } else {
+                    btn.classList.add('text-gray-400');
+                    btn.classList.remove('text-green-400');
+                }
+            });
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const icon = type === 'success' ? 'ph-check-circle text-green-400' : 'ph-info text-blue-400';
+            
+            toast.className = 'glass-panel border border-gray-700 px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-sm font-medium text-white transform transition-all duration-300 translate-x-full';
+            toast.innerHTML = `<i class="ph-fill ${icon} text-lg"></i> <span>${message}</span>`;
+            
+            container.appendChild(toast);
+            requestAnimationFrame(() => toast.classList.remove('translate-x-full'));
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-x-full');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // ==================== ЛОГІКА АКТИВНОГО ТРЕНУВАННЯ ====================
+        function renderActiveWorkout() {
+            const container = document.getElementById('active-exercises-list');
+            container.innerHTML = '';
+
+            if (activeWorkout.length === 0) {
+                container.innerHTML = `
+                    <div class="glass-panel p-10 rounded-3xl text-center">
+                        <i class="ph ph-barbell text-4xl text-gray-600 mb-2"></i>
+                        <p class="text-gray-400 text-sm">У поточному тренуванні поки немає вправ.</p>
+                    </div>`;
+                updateWorkoutStats();
+                return;
+            }
+
+            activeWorkout.forEach((item, exIndex) => {
+                const setsHtml = item.sets.map((set, setIndex) => `
+                    <div class="grid grid-cols-12 gap-2 items-center py-2 px-3 rounded-xl ${set.done ? 'bg-green-500/10 border border-green-500/20' : 'bg-gray-900/70'} transition">
+                        <div class="col-span-2 font-mono text-xs font-bold text-gray-400">#${setIndex + 1}</div>
+                        <div class="col-span-4">
+                            <input type="number" value="${set.weight}" onchange="updateSet(${exIndex}, ${setIndex}, 'weight', this.value)" class="w-full bg-gray-950 border border-gray-800 rounded-lg px-2.5 py-1.5 text-center font-mono text-sm font-bold text-white focus:border-green-500 outline-none">
+                        </div>
+                        <div class="col-span-4">
+                            <input type="number" value="${set.reps}" onchange="updateSet(${exIndex}, ${setIndex}, 'reps', this.value)" class="w-full bg-gray-950 border border-gray-800 rounded-lg px-2.5 py-1.5 text-center font-mono text-sm font-bold text-white focus:border-green-500 outline-none">
+                        </div>
+                        <div class="col-span-2 flex justify-end">
+                            <button onclick="toggleSetDone(${exIndex}, ${setIndex})" class="w-9 h-9 rounded-xl flex items-center justify-center transition ${set.done ? 'bg-green-500 text-black shadow-md shadow-green-500/30' : 'bg-gray-800 text-gray-400 hover:text-white'}">
+                                <i class="ph-bold ph-check"></i>
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+
+                const card = document.createElement('div');
+                card.className = 'glass-panel p-5 rounded-3xl space-y-4';
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-green-400">${item.muscle}</span>
+                            <h3 class="text-base sm:text-lg font-bold">${item.name}</h3>
+                        </div>
+                        <button onclick="removeExerciseFromWorkout(${exIndex})" class="text-gray-500 hover:text-red-400 p-1.5 transition" title="Видалити вправу">
+                            <i class="ph ph-trash text-lg"></i>
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-12 gap-2 px-3 text-[11px] font-semibold text-gray-500 uppercase">
+                        <div class="col-span-2">Сет</div>
+                        <div class="col-span-4 text-center">Вага (кг)</div>
+                        <div class="col-span-4 text-center">Повтори</div>
+                        <div class="col-span-2 text-right">Статус</div>
+                    </div>
+
+                    <div class="space-y-2">${setsHtml}</div>
+
+                    <button onclick="addSet(${exIndex})" class="w-full py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-xs font-semibold text-gray-300 border border-gray-800 transition flex items-center justify-center gap-1.5">
+                        <i class="ph-bold ph-plus"></i> Додати підхід
+                    </button>
+                `;
+                container.appendChild(card);
+            });
+
+            updateWorkoutStats();
+        }
+
+        function addSet(exIndex) {
+            const sets = activeWorkout[exIndex].sets;
+            const lastSet = sets.length > 0 ? sets[sets.length - 1] : { weight: 20, reps: 10 };
+            sets.push({ weight: lastSet.weight, reps: lastSet.reps, done: false });
+            renderActiveWorkout();
+        }
+
+        function updateSet(exIndex, setIndex, field, value) {
+            activeWorkout[exIndex].sets[setIndex][field] = parseFloat(value) || 0;
+            updateWorkoutStats();
+        }
+
+        function toggleSetDone(exIndex, setIndex) {
+            const set = activeWorkout[exIndex].sets[setIndex];
+            set.done = !set.done;
+            renderActiveWorkout();
+            if (set.done) {
+                startRestTimer(60);
+                showToast('Підхід зараховано! Запущено таймер відпочинку.');
+            }
+        }
+
+        function removeExerciseFromWorkout(exIndex) {
+            activeWorkout.splice(exIndex, 1);
+            renderActiveWorkout();
+        }
+
+        function updateWorkoutStats() {
+            let totalTonnage = 0;
+            let completedSets = 0;
+
+            activeWorkout.forEach(ex => {
+                ex.sets.forEach(s => {
+                    if (s.done) {
+                        totalTonnage += (s.weight * s.reps);
+                        completedSets++;
+                    }
+                });
+            });
+
+            document.getElementById('session-tonnage').textContent = `${totalTonnage.toLocaleString('uk-UA')} кг`;
+            document.getElementById('session-sets-count').textContent = completedSets;
+        }
+
+        function loadPresetWorkout(type) {
+            const presets = {
+                push: { title: 'PUSH: Груди, Плечі, Трицепс', ids: [1, 4, 9, 7] },
+                pull: { title: 'PULL: Спина, Задня дельта, Біцепс', ids: [2, 5, 6] },
+                legs: { title: 'LEGS: Ноги та Сідниці', ids: [3, 8] }
+            };
+
+            const selected = presets[type];
+            document.getElementById('workout-title').textContent = selected.title;
+            activeWorkout = selected.ids.map(id => {
+                const ex = exercisesDB.find(e => e.id === id);
+                return {
+                    exerciseId: ex.id,
+                    name: ex.name,
+                    muscle: ex.muscle,
+                    sets: [
+                        { weight: 40, reps: 12, done: false },
+                        { weight: 50, reps: 10, done: false },
+                        { weight: 50, reps: 10, done: false }
+                    ]
+                };
+            });
+
+            renderActiveWorkout();
+            switchTab('workout');
+            showToast(`Завантажено програму: ${selected.title}`);
+        }
+
+        function finishWorkout() {
+            showToast('Тренування збережено у статистику! Чудова робота!');
+            switchTab('dashboard');
+        }
+
+        // Таймер сесії та відпочинку
+        setInterval(() => {
+            sessionSeconds++;
+            const hrs = String(Math.floor(sessionSeconds / 3600)).padStart(2, '0');
+            const mins = String(Math.floor((sessionSeconds % 3600) / 60)).padStart(2, '0');
+            const secs = String(sessionSeconds % 60).padStart(2, '0');
+            document.getElementById('session-clock').textContent = `${hrs}:${mins}:${secs}`;
+        }, 1000);
+
+        function startRestTimer(seconds) {
+            clearInterval(restInterval);
+            restSecondsLeft = seconds;
+            document.getElementById('rest-timer-bar').classList.remove('hidden');
+            updateRestDisplay();
+
+            restInterval = setInterval(() => {
+                restSecondsLeft--;
+                if (restSecondsLeft <= 0) {
+                    stopRestTimer();
+                    showToast('Час відпочинку вийшов! Час до наступного підходу.');
+                } else {
+                    updateRestDisplay();
+                }
+            }, 1000);
+        }
+
+        function adjustRestTimer(delta) {
+            restSecondsLeft = Math.max(5, restSecondsLeft + delta);
+            updateRestDisplay();
+        }
+
+        function stopRestTimer() {
+            clearInterval(restInterval);
+            document.getElementById('rest-timer-bar').classList.add('hidden');
+        }
+
+        function updateRestDisplay() {
+            const m = String(Math.floor(restSecondsLeft / 60)).padStart(2, '0');
+            const s = String(restSecondsLeft % 60).padStart(2, '0');
+            document.getElementById('rest-countdown').textContent = `${m}:${s}`;
+        }
+
+        // ==================== БАЗА ВПРАВ ТА МОДАЛЬНЕ ВІКНО ====================
+        function renderExercisesLibrary() {
+            const grid = document.getElementById('exercises-grid');
+            const query = document.getElementById('exercise-search').value.toLowerCase();
+
+            const filtered = exercisesDB.filter(ex => {
+                const matchesMuscle = currentMuscleFilter === 'all' || ex.muscle === currentMuscleFilter;
+                const matchesQuery = ex.name.toLowerCase().includes(query) || ex.muscle.toLowerCase().includes(query);
+                return matchesMuscle && matchesQuery;
+            });
+
+            grid.innerHTML = filtered.map(ex => `
+                <div class="glass-panel rounded-3xl overflow-hidden flex flex-col justify-between group hover:border-green-500/40 transition">
+                    <div>
+                        <div class="relative h-40 overflow-hidden bg-gray-900">
+                            <img src="${ex.img}" alt="${ex.name}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                            <span class="absolute top-3 left-3 bg-black/70 backdrop-blur-md text-green-400 text-[11px] font-bold px-2.5 py-1 rounded-lg border border-green-500/20">${ex.muscle}</span>
+                            <span class="absolute top-3 right-3 bg-black/70 backdrop-blur-md text-gray-300 text-[11px] font-medium px-2.5 py-1 rounded-lg">${ex.equipment}</span>
+                        </div>
+                        <div class="p-5">
+                            <h3 class="font-bold text-base leading-snug mb-2 group-hover:text-green-400 transition">${ex.name}</h3>
+                            <p class="text-xs text-gray-400 line-clamp-2">${ex.desc}</p>
+                        </div>
+                    </div>
+                    <div class="px-5 pb-5 flex gap-2">
+                        <button onclick="openExerciseModal(${ex.id})" class="flex-1 py-2.5 rounded-xl bg-gray-800 hover:bg-gray-700 text-xs font-semibold text-gray-200 transition">
+                            Техніка
+                        </button>
+                        <button onclick="addExerciseToWorkout(${ex.id})" class="py-2.5 px-4 rounded-xl bg-green-500/15 hover:bg-green-500 text-green-400 hover:text-black text-xs font-bold transition flex items-center gap-1">
+                            <i class="ph-bold ph-plus"></i> У план
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function setMuscleFilter(muscle) {
+            currentMuscleFilter = muscle;
+            document.querySelectorAll('.filter-chip').forEach(btn => {
+                if (btn.textContent === muscle || (muscle === 'all' && btn.textContent === "Усі м'язи")) {
+                    btn.className = 'filter-chip active px-4 py-2 rounded-xl text-xs font-semibold bg-green-500 text-black shrink-0 transition';
+                } else {
+                    btn.className = 'filter-chip px-4 py-2 rounded-xl text-xs font-semibold bg-gray-900 text-gray-400 hover:text-white border border-gray-800 shrink-0 transition';
+                }
+            });
+            renderExercisesLibrary();
+        }
+
+        function filterExercises() {
+            renderExercisesLibrary();
+        }
+
+        function addExerciseToWorkout(id) {
+            const ex = exercisesDB.find(e => e.id === id);
+            activeWorkout.push({
+                exerciseId: ex.id,
+                name: ex.name,
+                muscle: ex.muscle,
+                sets: [
+                    { weight: 20, reps: 12, done: false },
+                    { weight: 20, reps: 12, done: false },
+                    { weight: 20, reps: 12, done: false }
+                ]
+            });
+            renderActiveWorkout();
+            showToast(`«${ex.name}» додано до тренування`);
+        }
+
+        function openExerciseModal(id) {
+            const ex = exercisesDB.find(e => e.id === id);
+            document.getElementById('modal-img').src = ex.img;
+            document.getElementById('modal-muscle').textContent = `${ex.muscle} • ${ex.level}`;
+            document.getElementById('modal-title').textContent = ex.name;
+            document.getElementById('modal-desc').textContent = ex.desc;
+            document.getElementById('modal-tip').textContent = ex.tip;
+            document.getElementById('modal-add-btn').onclick = () => {
+                addExerciseToWorkout(id);
+                closeModal();
+            };
+
+            const modal = document.getElementById('exercise-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('exercise-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // ==================== HIIT ТАЙМЕР ТА КАЛЬКУЛЯТОР 1ПМ ====================
+        let hiitInterval = null;
+        let hiitRunning = false;
+        let hiitPhase = 'work'; // 'work' | 'rest'
+        let hiitTimeLeft = 20;
+        let hiitCurrentRound = 1;
+
+        function resetHiit() {
+            clearInterval(hiitInterval);
+            hiitRunning = false;
+            hiitPhase = 'work';
+            hiitCurrentRound = 1;
+            hiitTimeLeft = parseInt(document.getElementById('hiit-work-input').value) || 20;
+            
+            document.getElementById('hiit-toggle-btn').innerHTML = '<i class="ph-bold ph-play"></i> Запустити';
+            document.getElementById('hiit-phase-label').textContent = 'ГОТОВНІСТЬ';
+            document.getElementById('hiit-phase-label').className = 'text-sm font-bold uppercase tracking-widest text-green-400 mb-2';
+            document.getElementById('hiit-display-box').className = 'my-6 p-8 rounded-3xl bg-gray-950 border border-gray-800 text-center transition-colors duration-300';
+            updateHiitUI();
+        }
+
+        function toggleHiit() {
+            if (hiitRunning) {
+                clearInterval(hiitInterval);
+                hiitRunning = false;
+                document.getElementById('hiit-toggle-btn').innerHTML = '<i class="ph-bold ph-play"></i> Продовжити';
+            } else {
+                hiitRunning = true;
+                document.getElementById('hiit-toggle-btn').innerHTML = '<i class="ph-bold ph-pause"></i> Пауза';
+                updateHiitPhaseStyles();
+
+                hiitInterval = setInterval(() => {
+                    hiitTimeLeft--;
+                    if (hiitTimeLeft <= 0) {
+                        const maxRounds = parseInt(document.getElementById('hiit-rounds-input').value) || 8;
+                        if (hiitPhase === 'work') {
+                            if (hiitCurrentRound >= maxRounds) {
+                                resetHiit();
+                                showToast('HIIT сесію завершено! Ви неймовірні!');
+                                return;
+                            }
+                            hiitPhase = 'rest';
+                            hiitTimeLeft = parseInt(document.getElementById('hiit-rest-input').value) || 10;
+                        } else {
+                            hiitPhase = 'work';
+                            hiitCurrentRound++;
+                            hiitTimeLeft = parseInt(document.getElementById('hiit-work-input').value) || 20;
+                        }
+                        updateHiitPhaseStyles();
+                    }
+                    updateHiitUI();
+                }, 1000);
+            }
+        }
+
+        function updateHiitPhaseStyles() {
+            const box = document.getElementById('hiit-display-box');
+            const label = document.getElementById('hiit-phase-label');
+            if (hiitPhase === 'work') {
+                label.textContent = 'РОБОТА НА МАКСИМУМ!';
+                label.className = 'text-sm font-bold uppercase tracking-widest text-green-400 mb-2';
+                box.className = 'my-6 p-8 rounded-3xl bg-green-950/30 border border-green-500/50 text-center transition-colors duration-300';
+            } else {
+                label.textContent = 'ВІДПОЧИНОК / ВІДНОВЛЕННЯ';
+                label.className = 'text-sm font-bold uppercase tracking-widest text-orange-400 mb-2';
+                box.className = 'my-6 p-8 rounded-3xl bg-orange-950/30 border border-orange-500/50 text-center transition-colors duration-300';
+            }
+        }
+
+        function updateHiitUI() {
+            const maxRounds = parseInt(document.getElementById('hiit-rounds-input').value) || 8;
+            document.getElementById('hiit-round-display').textContent = `Раунд ${hiitCurrentRound} / ${maxRounds}`;
+            const mins = String(Math.floor(hiitTimeLeft / 60)).padStart(2, '0');
+            const secs = String(hiitTimeLeft % 60).padStart(2, '0');
+            document.getElementById('hiit-time-display').textContent = `${mins}:${secs}`;
+        }
+
+        function calculate1RM() {
+            const weight = parseFloat(document.getElementById('orm-weight').value) || 0;
+            const reps = parseInt(document.getElementById('orm-reps').value) || 1;
+            
+            // Формула Еплі
+            const oneRM = reps === 1 ? weight : Math.round(weight * (1 + reps / 30));
+            document.getElementById('orm-result').innerHTML = `${oneRM} <span class="text-base font-normal text-gray-400">кг</span>`;
+
+            const percentages = [90, 80, 70, 60];
+            document.getElementById('orm-percentages').innerHTML = percentages.map(pct => `
+                <div class="bg-gray-900 p-2.5 rounded-xl border border-gray-800">
+                    <span class="block text-[10px] text-gray-400">${pct}%</span>
+                    <span class="font-mono font-bold text-sm text-white">${Math.round(oneRM * (pct / 100))} кг</span>
+                </div>
+            `).join('');
+        }
+
+        // ==================== ІНІЦІАЛІЗАЦІЯ ====================
+        window.onload = () => {
+            renderActiveWorkout();
+            renderExercisesLibrary();
+            calculate1RM();
+        };
+    </script>
+</body>
+</html>
